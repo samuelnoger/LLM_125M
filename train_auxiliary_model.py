@@ -8,11 +8,11 @@ from torch.optim import AdamW
 from tqdm import tqdm
 
 def main():
-    # 1. Hardware setup for Apple Silicon
+    # Hardware setup for Apple Silicon
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
     print(f"Training on device: {device}")
 
-    # 2. Load the base Encoder and Tokenizer
+    # Load the base Encoder and Tokenizer
     model_name = "distilbert-base-uncased"
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModelForQuestionAnswering.from_pretrained(model_name)
@@ -21,13 +21,11 @@ def main():
     import os
     from datasets import load_dataset
     
-    #3. Load official SQuAD v1.1 directly from Hugging Face without dataset script errors
+    # Load official SQuAD v1.1 directly from Hugging Face without dataset script errors
     raw_datasets = load_dataset("rajpurkar/squad")
-    
-    # We will train on a subset for speed, but you can remove the slicing later
     train_dataset = raw_datasets["train"].select(range(10000))
 
-    # 4. Data Preparation: Map character indices to token indices
+    # Data Preparation: Map character indices to token indices
     def prepare_train_features(examples):
         # Tokenize with truncation only on the document context, not the question
         tokenized_examples = tokenizer(
@@ -98,7 +96,7 @@ def main():
     train_dataset.set_format(type='torch', columns=['input_ids', 'attention_mask', 'start_positions', 'end_positions'])
     train_dataloader = DataLoader(train_dataset, batch_size=16, shuffle=True)
 
-    # 5. Native PyTorch Training Loop
+    # Native PyTorch Training Loop
     optimizer = AdamW(model.parameters(), lr=3e-5)
     epochs = 2
     
@@ -137,7 +135,7 @@ def main():
             
         print(f"Epoch {epoch} Average Loss: {total_loss / len(train_dataloader)}")
 
-    # 6. Save the Extractor for the UI
+    # Save the Extractor for the UI
     output_dir = "checkpoints/extractor_66M"
     model.save_pretrained(output_dir)
     tokenizer.save_pretrained(output_dir)
